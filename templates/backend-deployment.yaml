@@ -24,6 +24,9 @@ spec:
         version: {{ .name }}
     spec:
       serviceAccountName: {{ $serviceAccount }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
       containers:
         - name: {{ .name }}
           image: "{{ $image }}:{{ .tag }}"
@@ -32,7 +35,26 @@ spec:
             - name: http
               containerPort: {{ $targetPort }}
               protocol: TCP
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           livenessProbe:
+            httpGet:
+              path: /ping
+              port: {{ $targetPort }}
+          readinessProbe:
             httpGet:
               path: /ping
               port: {{ $targetPort }}
